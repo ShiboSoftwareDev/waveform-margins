@@ -11,7 +11,4 @@ export {
   getDifferentialCrossingOffsets,
   type DifferentialCrossingOffsets,
 } from "./get-differential-crossing-offsets"
-export {
-  DDR3_1066_LIMITS,
-  type MemoryLinkLimits,
-} from "./presets/ddr3-1066-limits"
+export { getDdr3Limits, type MemoryLinkLimits } from "./presets/get-ddr3-limits"

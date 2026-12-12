@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test"
-import { DDR3_1066_LIMITS, getSetupHoldTimes } from "../lib"
+import { getDdr3Limits, getSetupHoldTimes } from "../lib"
 import { getPiecewiseLinearWaveform } from "./fixtures"
 
-const { setupThresholds, holdThresholds } = DDR3_1066_LIMITS
+const { setupThresholds, holdThresholds } = getDdr3Limits({
+  bitRateBps: 1066e6,
+})
 
 test("setup and hold are measured from the threshold crossings around the sample", () => {
   // 0 V to 1.5 V in 1 ns (1.5 V/ns): enters 0.925 V at 0.6167 ns, leaves 0.85 V at 4.4333 ns.

@@ -6,19 +6,19 @@ waveforms, such as the receiver waveforms the
 records for a `<simulation.pcbtransientchannelsimulation>`.
 
 The functions take thresholds and times as plain numbers, so they work for any
-clocked or strobed link. Limits for one standard come as a preset;
-`DDR3_1066_LIMITS` is the first.
+clocked or strobed link. Limits for a standard come from a preset function; `getDdr3Limits` is the
+first.
 
 ```ts
 import {
-  DDR3_1066_LIMITS,
+  getDdr3Limits,
   getDifferentialWaveform,
   getEyeHeightMargin,
   getSetupHoldTimes,
   getThresholdCrossings,
 } from "@tscircuit/waveform-margins"
 
-const limits = DDR3_1066_LIMITS
+const limits = getDdr3Limits({ bitRateBps: 1066e6, ioSupplyVolts: 1.5 })
 const strobeTimesSeconds = getThresholdCrossings({
   waveform: getDifferentialWaveform({
     positiveWaveform: dqsPositiveWaveform,
@@ -57,7 +57,9 @@ in the pipeline's capture.
 | `getSetupHoldTimes` | shortest setup and hold times around the sample times |
 | `getDifferentialCrossingOffsets` | lowest and highest pair crossing voltage from a midpoint |
 
-`DDR3_1066_LIMITS` follows JESD79-3F with no slew derating. Write limits apply
+`getDdr3Limits` follows JESD79-3F with no slew derating and supports
+1066 Mbps so far. Thresholds and the strobe crossing are measured from half of
+`ioSupplyVolts`, so pass the corner's supply when checking a supply corner. Write limits apply
 at the DRAM's balls. Read limits cover only the DRAM's output timing; the
 controller's own input requirement comes on top, and is best checked at the
 controller's die.
