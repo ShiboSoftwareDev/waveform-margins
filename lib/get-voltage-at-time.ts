@@ -1,4 +1,4 @@
-import type { Waveform } from "./types"
+import type { Waveform } from "./types/waveform"
 
 /** Linearly interpolated voltage at `timeSeconds`, held flat outside the recording. */
 export function getVoltageAtTime({

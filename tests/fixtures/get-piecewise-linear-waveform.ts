@@ -1,4 +1,4 @@
-import type { Waveform } from "../lib"
+import type { Waveform } from "../../lib"
 
 /** Straight segments through (timeSeconds, volts) corners, sampled every `stepSeconds`. */
 export function getPiecewiseLinearWaveform({

@@ -3,8 +3,8 @@ import {
   getDifferentialCrossingOffsets,
   getDifferentialWaveform,
   getThresholdCrossings,
-} from "../lib"
-import { getPiecewiseLinearWaveform } from "./fixtures"
+} from "../../lib"
+import { getPiecewiseLinearWaveform } from "../fixtures/get-piecewise-linear-waveform"
 
 test("a pair whose legs sit 50 mV high crosses 50 mV above the midpoint", () => {
   const positiveWaveform = getPiecewiseLinearWaveform({

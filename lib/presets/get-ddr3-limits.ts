@@ -1,51 +1,26 @@
-import type { InputThresholds } from "../types"
+import type { MemoryLinkLimits } from "../types/memory-link-limits"
+import { DDR3_SPEED_BIN_TIMINGS } from "./ddr3-speed-bin-timings"
 
-/** Limits a strobed memory link must meet, in the units of each name. */
-export interface MemoryLinkLimits {
-  bitRateBps: number
-  unitIntervalSeconds: number
-  /** Half the I/O supply; data thresholds and strobe crossings are measured from it. */
-  referenceVolts: number
-  /** AC thresholds a bit must reach before the strobe. */
-  setupThresholds: InputThresholds
-  /** DC thresholds a bit must stay beyond after the strobe. */
-  holdThresholds: InputThresholds
-  /** DRAM input setup and hold, from the strobe crossing at the DRAM's balls. */
-  writeSetupSeconds: number
-  writeHoldSeconds: number
-  /**
-   * Setup and hold the DRAM's own output timing uses up on a read: tDQSQ, and
-   * half a clock minus tQH. The controller's input requirement comes on top.
-   */
-  readSetupSeconds: number
-  readHoldSeconds: number
-  /** Largest allowed strobe crossing offset from `referenceVolts`, either way. */
-  strobeCrossingOffsetVolts: number
-}
+/** AC175: the data input level, from VREF, a bit must reach before the strobe. */
+const DDR3_SETUP_THRESHOLD_VOLTS = 0.175
 
-/** Speed-bin timing from JESD79-3F, in seconds. */
-interface Ddr3SpeedBinTiming {
-  writeSetupSeconds: number
-  writeHoldSeconds: number
-  strobeToDataSkewSeconds: number
-}
+/** DC100: the data input level, from VREF, a bit must stay beyond after the strobe. */
+const DDR3_HOLD_THRESHOLD_VOLTS = 0.1
 
-const DDR3_SPEED_BIN_TIMING_BY_BIT_RATE_BPS = new Map<
-  number,
-  Ddr3SpeedBinTiming
->([
-  [
-    1066e6,
-    {
-      writeSetupSeconds: 25e-12,
-      writeHoldSeconds: 100e-12,
-      strobeToDataSkewSeconds: 150e-12,
-    },
-  ],
-])
+/** VIX(DQS): the largest strobe crossing offset from VREF, either way. */
+const DDR3_STROBE_CROSSING_OFFSET_VOLTS = 0.15
 
 /** tQH, the shortest data valid time after the strobe, as a fraction of the clock period. */
-const DATA_HOLD_FROM_STROBE_CLOCK_FRACTION = 0.38
+const DDR3_DATA_HOLD_FROM_STROBE_CLOCK_FRACTION = 0.38
+
+/** Nominal DDR3 I/O supply, VDDQ. */
+const DDR3_NOMINAL_IO_SUPPLY_VOLTS = 1.5
+
+/** Bits per data line in one clock period at double data rate. */
+const BITS_PER_CLOCK_PERIOD = 2
+
+/** Bits per second in one Mbps, for messages. */
+const BPS_PER_MBPS = 1e6
 
 /**
  * DDR3 limits from JESD79-3F: tDS(base) at AC175 and tDH(base) at DC100 for
@@ -56,40 +31,42 @@ const DATA_HOLD_FROM_STROBE_CLOCK_FRACTION = 0.38
  */
 export function getDdr3Limits({
   bitRateBps,
-  ioSupplyVolts = 1.5,
+  ioSupplyVolts = DDR3_NOMINAL_IO_SUPPLY_VOLTS,
 }: {
   bitRateBps: number
   ioSupplyVolts?: number
 }): MemoryLinkLimits {
-  const timing = DDR3_SPEED_BIN_TIMING_BY_BIT_RATE_BPS.get(bitRateBps)
-  if (!timing)
-    throw new Error(
-      `No DDR3 limits for ${bitRateBps / 1e6} Mbps; supported: ${[
-        ...DDR3_SPEED_BIN_TIMING_BY_BIT_RATE_BPS.keys(),
-      ]
-        .map((supportedBps) => `${supportedBps / 1e6} Mbps`)
-        .join(", ")}.`,
+  const timing = DDR3_SPEED_BIN_TIMINGS.find(
+    (bin) => bin.bitRateBps === bitRateBps,
+  )
+  if (!timing) {
+    const supported = DDR3_SPEED_BIN_TIMINGS.map(
+      (bin) => `${bin.bitRateBps / BPS_PER_MBPS} Mbps`,
     )
-  const clockPeriodSeconds = 2 / bitRateBps
+    throw new Error(
+      `No DDR3 limits for ${bitRateBps / BPS_PER_MBPS} Mbps; supported: ${supported.join(", ")}.`,
+    )
+  }
+  const clockPeriodSeconds = BITS_PER_CLOCK_PERIOD / bitRateBps
   const referenceVolts = ioSupplyVolts / 2
   return {
     bitRateBps,
     unitIntervalSeconds: 1 / bitRateBps,
     referenceVolts,
     setupThresholds: {
-      inputHighVolts: referenceVolts + 0.175,
-      inputLowVolts: referenceVolts - 0.175,
+      inputHighVolts: referenceVolts + DDR3_SETUP_THRESHOLD_VOLTS,
+      inputLowVolts: referenceVolts - DDR3_SETUP_THRESHOLD_VOLTS,
     },
     holdThresholds: {
-      inputHighVolts: referenceVolts + 0.1,
-      inputLowVolts: referenceVolts - 0.1,
+      inputHighVolts: referenceVolts + DDR3_HOLD_THRESHOLD_VOLTS,
+      inputLowVolts: referenceVolts - DDR3_HOLD_THRESHOLD_VOLTS,
     },
     writeSetupSeconds: timing.writeSetupSeconds,
     writeHoldSeconds: timing.writeHoldSeconds,
     readSetupSeconds: timing.strobeToDataSkewSeconds,
     readHoldSeconds:
       clockPeriodSeconds / 2 -
-      DATA_HOLD_FROM_STROBE_CLOCK_FRACTION * clockPeriodSeconds,
-    strobeCrossingOffsetVolts: 0.15,
+      DDR3_DATA_HOLD_FROM_STROBE_CLOCK_FRACTION * clockPeriodSeconds,
+    strobeCrossingOffsetVolts: DDR3_STROBE_CROSSING_OFFSET_VOLTS,
   }
 }

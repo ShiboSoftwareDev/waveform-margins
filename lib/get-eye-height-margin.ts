@@ -1,5 +1,7 @@
+import { getSampleMargin } from "./get-sample-margin"
 import { getVoltageAtTime } from "./get-voltage-at-time"
-import type { InputThresholds, Waveform } from "./types"
+import type { InputThresholds } from "./types/input-thresholds"
+import type { Waveform } from "./types/waveform"
 
 /**
  * Worst distance, in volts, beyond the input thresholds at the sample times.
@@ -18,19 +20,11 @@ export function getEyeHeightMargin({
 }): number {
   if (sampleTimesSeconds.length === 0)
     throw new Error("Eye height needs at least one sample time.")
-  const midpointVolts =
-    (thresholds.inputHighVolts + thresholds.inputLowVolts) / 2
-  let worstMarginVolts = Number.POSITIVE_INFINITY
-  for (const timeSeconds of sampleTimesSeconds) {
-    const sampledVolts = getVoltageAtTime({
-      waveform: dataWaveform,
-      timeSeconds,
-    })
-    const marginVolts =
-      sampledVolts >= midpointVolts
-        ? sampledVolts - thresholds.inputHighVolts
-        : thresholds.inputLowVolts - sampledVolts
-    worstMarginVolts = Math.min(worstMarginVolts, marginVolts)
-  }
-  return worstMarginVolts
+  const marginsVolts = sampleTimesSeconds.map((timeSeconds) =>
+    getSampleMargin({
+      sampledVolts: getVoltageAtTime({ waveform: dataWaveform, timeSeconds }),
+      thresholds,
+    }),
+  )
+  return Math.min(...marginsVolts)
 }

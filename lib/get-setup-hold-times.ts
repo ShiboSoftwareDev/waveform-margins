@@ -1,12 +1,11 @@
-import { getThresholdCrossings } from "./get-threshold-crossings"
+import { getCrossingTimes } from "./get-crossing-times"
+import { getFirstAtOrAfter } from "./get-first-at-or-after"
+import { getLastAtOrBefore } from "./get-last-at-or-before"
 import { getVoltageAtTime } from "./get-voltage-at-time"
-import type { InputThresholds, Waveform } from "./types"
-
-/** Shortest setup and hold times across every sample; `Infinity` when the data never switches near one. */
-export interface SetupHoldTimes {
-  worstSetupSeconds: number
-  worstHoldSeconds: number
-}
+import type { InputThresholds } from "./types/input-thresholds"
+import type { LevelEdges } from "./types/level-edges"
+import type { SetupHoldTimes } from "./types/setup-hold-times"
+import type { Waveform } from "./types/waveform"
 
 /**
  * Setup is the time from the data entering its setup threshold (rising
@@ -29,98 +28,56 @@ export function getSetupHoldTimes({
   setupThresholds: InputThresholds
   holdThresholds: InputThresholds
 }): SetupHoldTimes {
-  const enterHighTimes = getRisingTimes({
-    dataWaveform,
-    thresholdVolts: setupThresholds.inputHighVolts,
-  })
-  const enterLowTimes = getFallingTimes({
-    dataWaveform,
-    thresholdVolts: setupThresholds.inputLowVolts,
-  })
-  const leaveHighTimes = getFallingTimes({
-    dataWaveform,
-    thresholdVolts: holdThresholds.inputHighVolts,
-  })
-  const leaveLowTimes = getRisingTimes({
-    dataWaveform,
-    thresholdVolts: holdThresholds.inputLowVolts,
-  })
+  const high: LevelEdges = {
+    enterTimesSeconds: getCrossingTimes({
+      waveform: dataWaveform,
+      thresholdVolts: setupThresholds.inputHighVolts,
+      isRising: true,
+    }),
+    leaveTimesSeconds: getCrossingTimes({
+      waveform: dataWaveform,
+      thresholdVolts: holdThresholds.inputHighVolts,
+      isRising: false,
+    }),
+  }
+  const low: LevelEdges = {
+    enterTimesSeconds: getCrossingTimes({
+      waveform: dataWaveform,
+      thresholdVolts: setupThresholds.inputLowVolts,
+      isRising: false,
+    }),
+    leaveTimesSeconds: getCrossingTimes({
+      waveform: dataWaveform,
+      thresholdVolts: holdThresholds.inputLowVolts,
+      isRising: true,
+    }),
+  }
   const midpointVolts =
     (setupThresholds.inputHighVolts + setupThresholds.inputLowVolts) / 2
   let worstSetupSeconds = Number.POSITIVE_INFINITY
   let worstHoldSeconds = Number.POSITIVE_INFINITY
   for (const sampleSeconds of sampleTimesSeconds) {
-    const isHigh =
-      getVoltageAtTime({ waveform: dataWaveform, timeSeconds: sampleSeconds }) >
-      midpointVolts
-    const enterSeconds = getLastAtOrBefore({
-      timesSeconds: isHigh ? enterHighTimes : enterLowTimes,
-      limitSeconds: sampleSeconds,
+    const sampledVolts = getVoltageAtTime({
+      waveform: dataWaveform,
+      timeSeconds: sampleSeconds,
     })
-    const setupSeconds = sampleSeconds - enterSeconds
+    let edges = low
+    if (sampledVolts > midpointVolts) edges = high
+    const setupSeconds =
+      sampleSeconds -
+      getLastAtOrBefore({
+        timesSeconds: edges.enterTimesSeconds,
+        limitSeconds: sampleSeconds,
+      })
     if (setupSeconds < unitIntervalSeconds)
       worstSetupSeconds = Math.min(worstSetupSeconds, setupSeconds)
-    const leaveSeconds = getFirstAtOrAfter({
-      timesSeconds: isHigh ? leaveHighTimes : leaveLowTimes,
-      limitSeconds: sampleSeconds,
-    })
-    const holdSeconds = leaveSeconds - sampleSeconds
+    const holdSeconds =
+      getFirstAtOrAfter({
+        timesSeconds: edges.leaveTimesSeconds,
+        limitSeconds: sampleSeconds,
+      }) - sampleSeconds
     if (holdSeconds < unitIntervalSeconds)
       worstHoldSeconds = Math.min(worstHoldSeconds, holdSeconds)
   }
   return { worstSetupSeconds, worstHoldSeconds }
-}
-
-function getRisingTimes({
-  dataWaveform,
-  thresholdVolts,
-}: {
-  dataWaveform: Waveform
-  thresholdVolts: number
-}): number[] {
-  return getThresholdCrossings({ waveform: dataWaveform, thresholdVolts })
-    .filter((crossing) => crossing.isRising)
-    .map((crossing) => crossing.timeSeconds)
-}
-
-function getFallingTimes({
-  dataWaveform,
-  thresholdVolts,
-}: {
-  dataWaveform: Waveform
-  thresholdVolts: number
-}): number[] {
-  return getThresholdCrossings({ waveform: dataWaveform, thresholdVolts })
-    .filter((crossing) => !crossing.isRising)
-    .map((crossing) => crossing.timeSeconds)
-}
-
-/** Latest time not after `limitSeconds` in ascending `timesSeconds`, or `-Infinity`. */
-function getLastAtOrBefore({
-  timesSeconds,
-  limitSeconds,
-}: {
-  timesSeconds: number[]
-  limitSeconds: number
-}): number {
-  let found = Number.NEGATIVE_INFINITY
-  for (const timeSeconds of timesSeconds) {
-    if (timeSeconds > limitSeconds) break
-    found = timeSeconds
-  }
-  return found
-}
-
-/** Earliest time not before `limitSeconds` in ascending `timesSeconds`, or `Infinity`. */
-function getFirstAtOrAfter({
-  timesSeconds,
-  limitSeconds,
-}: {
-  timesSeconds: number[]
-  limitSeconds: number
-}): number {
-  for (const timeSeconds of timesSeconds) {
-    if (timeSeconds >= limitSeconds) return timeSeconds
-  }
-  return Number.POSITIVE_INFINITY
 }

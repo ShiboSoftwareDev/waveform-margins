@@ -1,11 +1,6 @@
 import { getVoltageAtTime } from "./get-voltage-at-time"
-import type { Waveform } from "./types"
-
-/** Lowest and highest crossing voltage relative to `midpointVolts`. */
-export interface DifferentialCrossingOffsets {
-  minimumOffsetVolts: number
-  maximumOffsetVolts: number
-}
+import type { DifferentialCrossingOffsets } from "./types/differential-crossing-offsets"
+import type { Waveform } from "./types/waveform"
 
 /**
  * Where a differential pair crosses: the average of both legs at each crossing

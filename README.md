@@ -63,3 +63,12 @@ in the pipeline's capture.
 at the DRAM's balls. Read limits cover only the DRAM's output timing; the
 controller's own input requirement comes on top, and is best checked at the
 controller's die.
+
+## Compared with the pipeline's `strobeBudget`
+
+The signal integrity pipeline's `strobeTiming` and `strobeBudget` check a
+run's data around its strobe with one pair of voltage guides. This package
+splits the thresholds the way JEDEC memory specs do (setup at the AC level,
+hold at the DC level), measures where a differential strobe crosses
+(VIX), and ships each standard's limits as a preset. It takes plain
+waveforms, so it also works on captures from other simulators.

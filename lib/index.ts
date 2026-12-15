@@ -1,14 +1,13 @@
-export type { InputThresholds, ThresholdCrossing, Waveform } from "./types"
+export type { DifferentialCrossingOffsets } from "./types/differential-crossing-offsets"
+export type { InputThresholds } from "./types/input-thresholds"
+export type { MemoryLinkLimits } from "./types/memory-link-limits"
+export type { SetupHoldTimes } from "./types/setup-hold-times"
+export type { ThresholdCrossing } from "./types/threshold-crossing"
+export type { Waveform } from "./types/waveform"
 export { getVoltageAtTime } from "./get-voltage-at-time"
 export { getThresholdCrossings } from "./get-threshold-crossings"
 export { getDifferentialWaveform } from "./get-differential-waveform"
 export { getEyeHeightMargin } from "./get-eye-height-margin"
-export {
-  getSetupHoldTimes,
-  type SetupHoldTimes,
-} from "./get-setup-hold-times"
-export {
-  getDifferentialCrossingOffsets,
-  type DifferentialCrossingOffsets,
-} from "./get-differential-crossing-offsets"
-export { getDdr3Limits, type MemoryLinkLimits } from "./presets/get-ddr3-limits"
+export { getSetupHoldTimes } from "./get-setup-hold-times"
+export { getDifferentialCrossingOffsets } from "./get-differential-crossing-offsets"
+export { getDdr3Limits } from "./presets/get-ddr3-limits"

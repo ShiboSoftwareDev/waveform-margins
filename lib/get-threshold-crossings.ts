@@ -1,4 +1,5 @@
-import type { ThresholdCrossing, Waveform } from "./types"
+import type { ThresholdCrossing } from "./types/threshold-crossing"
+import type { Waveform } from "./types/waveform"
 
 /** Every time the waveform crosses `thresholdVolts`, after `ignoreBeforeSeconds` when given. */
 export function getThresholdCrossings({

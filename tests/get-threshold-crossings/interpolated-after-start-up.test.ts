@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
-import { getThresholdCrossings } from "../lib"
-import { getPiecewiseLinearWaveform } from "./fixtures"
+import { getThresholdCrossings } from "../../lib"
+import { getPiecewiseLinearWaveform } from "../fixtures/get-piecewise-linear-waveform"
 
 test("crossings are interpolated between samples and skip the start-up window", () => {
   const waveform = getPiecewiseLinearWaveform({

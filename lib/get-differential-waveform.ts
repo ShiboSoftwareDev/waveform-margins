@@ -1,4 +1,4 @@
-import type { Waveform } from "./types"
+import type { Waveform } from "./types/waveform"
 
 /** The positive leg minus the negative leg; both legs must share timestamps. */
 export function getDifferentialWaveform({
@@ -8,13 +8,15 @@ export function getDifferentialWaveform({
   positiveWaveform: Waveform
   negativeWaveform: Waveform
 }): Waveform {
+  const positiveTimes = positiveWaveform.timestampsSeconds
+  const negativeTimes = negativeWaveform.timestampsSeconds
   if (
-    positiveWaveform.timestampsSeconds.length !==
-    negativeWaveform.timestampsSeconds.length
+    positiveTimes.length !== negativeTimes.length ||
+    positiveTimes.some((timeSeconds, i) => timeSeconds !== negativeTimes[i])
   )
     throw new Error("Differential legs must share timestamps.")
   return {
-    timestampsSeconds: positiveWaveform.timestampsSeconds,
+    timestampsSeconds: positiveTimes,
     voltageLevels: positiveWaveform.voltageLevels.map(
       (positiveVolts, i) => positiveVolts - negativeWaveform.voltageLevels[i]!,
     ),
